@@ -45,7 +45,8 @@ subprojects {
             repositories {
                 maven {
                     name = "BandLab"
-                    url = uri("https://artifactory.bandlab.io/artifactory/libs-release")
+                    url =
+                        uri("https://artifactory.bandlabtechnologies.net/artifactory/libs-release")
                     credentials(PasswordCredentials::class)
                 }
             }

@@ -5,7 +5,7 @@ version: 2
 registries:
   maven-bandlab:
     type: maven-repository
-    url: https://artifactory.bandlab.io/artifactory/libs-release/
+    url: https://artifactory.bandlabtechnologies.net/artifactory/libs-release/
     username: ${{secrets.ARTIFACTORY_USERNAME}}
     password: ${{secrets.ARTIFACTORY_PASSWORD}}
   maven-central:
