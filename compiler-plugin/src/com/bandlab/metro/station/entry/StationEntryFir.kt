@@ -296,14 +296,20 @@ public class StationEntryFir(session: FirSession, compatContext: CompatContext) 
             annotations += buildSimpleAnnotation(componentScope)
 
             // Pages expose a generated `val viewModel` accessor instead of a base interface.
-            if (componentType is ComponentType.Activity) {
-                superTypeRefs += buildResolvedTypeRef {
-                    coneType =
-                        Ids.membersInjectorProvider.constructClassLikeType(
-                            arrayOf(owner.defaultType()),
-                        )
+            superTypeRefs +=
+                when (componentType) {
+                    is ComponentType.Activity ->
+                        buildResolvedTypeRef {
+                            coneType =
+                                Ids.membersInjectorProvider.constructClassLikeType(
+                                    arrayOf(owner.defaultType()),
+                                )
+                        }
+                    is ComponentType.Page ->
+                        buildResolvedTypeRef {
+                            coneType = StandardClassIds.Any.constructClassLikeType()
+                        }
                 }
-            }
 
             // @GraphExtension annotation
             annotations +=
@@ -389,6 +395,10 @@ public class StationEntryFir(session: FirSession, compatContext: CompatContext) 
 
             annotations += buildSimpleAnnotation(ClassIds.bindingContainer)
             annotations += buildSimpleAnnotation(ClassIds.irOnlyFactories)
+
+            superTypeRefs += buildResolvedTypeRef {
+                coneType = StandardClassIds.Any.constructClassLikeType()
+            }
         }
         return featureBindings.symbol
     }
@@ -438,6 +448,11 @@ public class StationEntryFir(session: FirSession, compatContext: CompatContext) 
 
             // @GraphExtension.Factory
             annotations += buildSimpleAnnotation(ClassIds.graphExtensionFactory)
+
+            // The `create` function is generated in [generateFunctions].
+            superTypeRefs += buildResolvedTypeRef {
+                coneType = StandardClassIds.Any.constructClassLikeType()
+            }
         }
         return factory.symbol
     }
