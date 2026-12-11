@@ -17,7 +17,7 @@ jobs:
           distribution: 'zulu'
           java-version-file: .github/workflows/.java-version
 
-      - uses: ZacSweers/kempt@v0.4.0
+      - uses: ZacSweers/kempt@v0.7.0
         with:
           cache: true
 
