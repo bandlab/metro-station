@@ -274,7 +274,10 @@ public class MetroStationFir(session: FirSession, compatContext: CompatContext) 
                     classId = ClassIds.dependencyGraph,
                     argumentMapping =
                         buildAnnotationArgumentMapping {
-                            val graphMarkerExpr = annotation?.findArgument(Ids.graphMarkerName)
+                            val graphMarkerExpr =
+                                annotation?.findArgument(Ids.graphMarkerName)?.let {
+                                    resolveClassArgument(it, owner)
+                                }
 
                             mapping[ClassIds.scopeName] = graphMarkerExpr ?: owner.getClassCall()
 
@@ -342,15 +345,25 @@ public class MetroStationFir(session: FirSession, compatContext: CompatContext) 
         name: Name,
     ): List<FirExpression> {
         val elements = annotation?.arrayArgumentElements(name) ?: return emptyList()
-        return elements.map { element ->
-            val getClassCall = element as? FirGetClassCall ?: return@map element
-            val classId =
-                when (val argument = getClassCall.argument) {
-                    is FirResolvedQualifier -> argument.classId
-                    else -> argument.extractClassId(owner.classId, session)
-                } ?: return@map element
-            session.symbolProvider.getClassLikeSymbolByClassId(classId)?.getClassCall() ?: element
-        }
+        return elements.map { resolveClassArgument(it, owner) }
+    }
+
+    /**
+     * Resolves a single `X::class` expression into a fully-resolved `X::class` expression backed by
+     * the resolved class symbol. Returns [expression] unchanged if it cannot be resolved.
+     */
+    private fun resolveClassArgument(
+        expression: FirExpression,
+        owner: FirClassSymbol<*>,
+    ): FirExpression {
+        val getClassCall = expression as? FirGetClassCall ?: return expression
+        val classId =
+            when (val argument = getClassCall.argument) {
+                is FirResolvedQualifier -> argument.classId
+                else -> argument.extractClassId(owner.classId, session)
+            } ?: return expression
+        return session.symbolProvider.getClassLikeSymbolByClassId(classId)?.getClassCall()
+            ?: expression
     }
 
     private fun buildKClassArrayLiteral(elements: List<FirExpression>) = buildCollectionLiteral {
