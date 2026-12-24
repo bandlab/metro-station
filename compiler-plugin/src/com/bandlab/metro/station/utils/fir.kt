@@ -15,14 +15,11 @@ import org.jetbrains.kotlin.fir.expressions.builder.*
 import org.jetbrains.kotlin.fir.references.builder.buildResolvedNamedReference
 import org.jetbrains.kotlin.fir.resolve.defaultType
 import org.jetbrains.kotlin.fir.resolve.providers.symbolProvider
-import org.jetbrains.kotlin.fir.scopes.getSingleClassifier
-import org.jetbrains.kotlin.fir.scopes.impl.declaredMemberScope
 import org.jetbrains.kotlin.fir.symbols.FirBasedSymbol
 import org.jetbrains.kotlin.fir.symbols.SymbolInternals
 import org.jetbrains.kotlin.fir.symbols.impl.FirClassLikeSymbol
 import org.jetbrains.kotlin.fir.symbols.impl.FirClassSymbol
 import org.jetbrains.kotlin.fir.symbols.impl.FirConstructorSymbol
-import org.jetbrains.kotlin.fir.symbols.impl.FirRegularClassSymbol
 import org.jetbrains.kotlin.fir.toEffectiveVisibility
 import org.jetbrains.kotlin.fir.toFirResolvedTypeRef
 import org.jetbrains.kotlin.fir.types.*
@@ -299,22 +296,4 @@ internal fun FirAnnotationCall.arrayArgumentElements(name: Name): List<FirExpres
         null -> emptyList()
         else -> listOf(expr)
     }
-}
-
-/**
- * Access the declared member scope to trigger Metro's FIR generator, which creates the
- * MetroContribution nested class inside our MultibindingContribution. Without this, Metro wouldn't
- * see our contribution.
- */
-internal fun ClassId.findMetroContributionSymbol(session: FirSession): FirRegularClassSymbol? {
-    val contributionSymbol =
-        session.symbolProvider.getClassLikeSymbolByClassId(this) as? FirRegularClassSymbol
-            ?: return null
-
-    val scope = contributionSymbol.declaredMemberScope(session, memberRequiredPhase = null)
-    val metroContributionName =
-        scope.getClassifierNames().firstOrNull { it.identifier.startsWith("MetroContributionTo") }
-            ?: return null
-
-    return scope.getSingleClassifier(metroContributionName) as? FirRegularClassSymbol
 }

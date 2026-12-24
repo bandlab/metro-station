@@ -5,9 +5,8 @@ package com.bandlab.metro.station.entry
 import com.bandlab.metro.station.graph.MetroStationIds as Ids
 import com.bandlab.metro.station.graph.MetroStationIds
 import com.bandlab.metro.station.utils.*
-import dev.zacsweers.metro.compiler.MetroOptions
-import dev.zacsweers.metro.compiler.api.fir.MetroContributionHintExtension
-import dev.zacsweers.metro.compiler.api.fir.MetroContributionHintExtension.ContributionHint
+import dev.zacsweers.metro.compiler.api.ContributionHint
+import dev.zacsweers.metro.compiler.api.fir.FirContributionHintProvider
 import dev.zacsweers.metro.compiler.api.fir.MetroFirDeclarationGenerationExtension
 import dev.zacsweers.metro.compiler.compat.CompatContext
 import dev.zacsweers.metro.compiler.fir.MetroFirTypeResolver
@@ -47,7 +46,7 @@ import org.jetbrains.kotlin.name.*
  */
 public class StationEntryFir(session: FirSession, compatContext: CompatContext) :
     MetroFirDeclarationGenerationExtension(session),
-    MetroContributionHintExtension,
+    FirContributionHintProvider,
     CompatContext by compatContext {
 
     /**
@@ -720,13 +719,4 @@ public class StationEntryFir(session: FirSession, compatContext: CompatContext) 
     }
 
     internal object Key : GeneratedDeclarationKey()
-
-    public class Factory :
-        MetroFirDeclarationGenerationExtension.Factory, MetroContributionHintExtension.Factory {
-        override fun create(
-            session: FirSession,
-            options: MetroOptions,
-            compatContext: CompatContext,
-        ): StationEntryFir = StationEntryFir(session, compatContext)
-    }
 }

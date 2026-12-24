@@ -4,21 +4,17 @@ package com.bandlab.metro.station.entry
 
 import com.bandlab.metro.station.graph.MetroStationIds
 import com.bandlab.metro.station.utils.ClassIds
-import com.bandlab.metro.station.utils.findMetroContributionSymbol
 import com.bandlab.metro.station.utils.resolveParentScopeClassIdFromAnnotation
-import dev.zacsweers.metro.compiler.MetroOptions
-import dev.zacsweers.metro.compiler.api.fir.MetroContributionExtension
-import dev.zacsweers.metro.compiler.compat.CompatContext
-import dev.zacsweers.metro.compiler.fir.MetroFirTypeResolver
+import dev.zacsweers.metro.compiler.api.GraphContribution
+import dev.zacsweers.metro.compiler.api.fir.FirContributionProvider
 import org.jetbrains.kotlin.fir.FirSession
 import org.jetbrains.kotlin.fir.extensions.FirDeclarationPredicateRegistrar
 import org.jetbrains.kotlin.fir.extensions.predicateBasedProvider
-import org.jetbrains.kotlin.fir.resolve.defaultType
 import org.jetbrains.kotlin.fir.symbols.impl.FirRegularClassSymbol
 import org.jetbrains.kotlin.name.ClassId
 
 /**
- * Implements [MetroContributionExtension] to tell Metro's `ContributedInterfaceSupertypeGenerator`
+ * Implements [FirContributionProvider] to tell Metro's `ContributedInterfaceSupertypeGenerator`
  * about contributions from our generated `FeatureExtension.Factory` interfaces.
  *
  * This is necessary because Metro's predicate-based provider only discovers source declarations and
@@ -27,7 +23,7 @@ import org.jetbrains.kotlin.name.ClassId
  * so Metro's in-compilation discovery doesn't see them.
  */
 public class StationEntryContributionExtension(private val session: FirSession) :
-    MetroContributionExtension {
+    FirContributionProvider {
 
     private val predicate = MetroStationIds.stationEntryPredicate
 
@@ -45,18 +41,18 @@ public class StationEntryContributionExtension(private val session: FirSession) 
         }
     }
 
-    override fun getContributions(
-        scopeClassId: ClassId,
-        typeResolverFactory: MetroFirTypeResolver.Factory,
-    ): List<MetroContributionExtension.Contribution> {
+    override fun getContributions(scopeClassId: ClassId): List<GraphContribution> {
         return annotatedClasses
             .filter { resolveParentScopeClassId(it) == scopeClassId }
-            .mapNotNull { parentSymbol ->
+            .map { parentSymbol ->
                 val factoryClassId =
                     parentSymbol.classId
                         .createNestedClassId(MetroStationIds.featureExtensionName)
                         .createNestedClassId(MetroStationIds.nestedFactoryName)
-                resolveContribution(factoryClassId, factoryClassId)
+                GraphContribution.GeneratedMarker(
+                    contributingClassId = factoryClassId,
+                    scope = scopeClassId,
+                )
             }
     }
 
@@ -67,28 +63,5 @@ public class StationEntryContributionExtension(private val session: FirSession) 
             session,
             ClassIds.appScope,
         )
-    }
-
-    private fun resolveContribution(
-        contributionClassId: ClassId,
-        originClassId: ClassId,
-    ): MetroContributionExtension.Contribution? {
-        val metroContributionSymbol =
-            contributionClassId.findMetroContributionSymbol(session) ?: return null
-        return MetroContributionExtension.Contribution(
-            supertype = metroContributionSymbol.defaultType(),
-            replaces = emptyList(),
-            originClassId = originClassId,
-        )
-    }
-
-    public class Factory : MetroContributionExtension.Factory {
-        override fun create(
-            session: FirSession,
-            options: MetroOptions,
-            compatContext: CompatContext,
-        ): MetroContributionExtension {
-            return StationEntryContributionExtension(session)
-        }
     }
 }
