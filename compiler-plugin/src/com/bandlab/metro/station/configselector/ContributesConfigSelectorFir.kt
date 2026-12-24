@@ -7,9 +7,8 @@ import com.bandlab.metro.station.utils.ClassIds
 import com.bandlab.metro.station.utils.buildSimpleAnnotation
 import com.bandlab.metro.station.utils.buildSimpleAnnotationCall
 import com.bandlab.metro.station.utils.getClassCall
-import dev.zacsweers.metro.compiler.MetroOptions
-import dev.zacsweers.metro.compiler.api.fir.MetroContributionHintExtension
-import dev.zacsweers.metro.compiler.api.fir.MetroContributionHintExtension.ContributionHint
+import dev.zacsweers.metro.compiler.api.ContributionHint
+import dev.zacsweers.metro.compiler.api.fir.FirContributionHintProvider
 import dev.zacsweers.metro.compiler.api.fir.MetroFirDeclarationGenerationExtension
 import dev.zacsweers.metro.compiler.compat.CompatContext
 import org.jetbrains.kotlin.GeneratedDeclarationKey
@@ -44,7 +43,7 @@ import org.jetbrains.kotlin.name.Name
  */
 public class ContributesConfigSelectorFir(session: FirSession, compatContext: CompatContext) :
     MetroFirDeclarationGenerationExtension(session),
-    MetroContributionHintExtension,
+    FirContributionHintProvider,
     CompatContext by compatContext {
 
     private val annotatedClasses by lazy {
@@ -195,13 +194,4 @@ public class ContributesConfigSelectorFir(session: FirSession, compatContext: Co
     }
 
     private object Key : GeneratedDeclarationKey()
-
-    public class Factory :
-        MetroFirDeclarationGenerationExtension.Factory, MetroContributionHintExtension.Factory {
-        override fun create(
-            session: FirSession,
-            options: MetroOptions,
-            compatContext: CompatContext,
-        ): ContributesConfigSelectorFir = ContributesConfigSelectorFir(session, compatContext)
-    }
 }

@@ -3,20 +3,16 @@
 package com.bandlab.metro.station.graph
 
 import com.bandlab.metro.station.utils.ClassIds
-import com.bandlab.metro.station.utils.findMetroContributionSymbol
-import dev.zacsweers.metro.compiler.MetroOptions
-import dev.zacsweers.metro.compiler.api.fir.MetroContributionExtension
-import dev.zacsweers.metro.compiler.compat.CompatContext
-import dev.zacsweers.metro.compiler.fir.MetroFirTypeResolver
+import dev.zacsweers.metro.compiler.api.GraphContribution
+import dev.zacsweers.metro.compiler.api.fir.FirContributionProvider
 import org.jetbrains.kotlin.fir.FirSession
 import org.jetbrains.kotlin.fir.extensions.FirDeclarationPredicateRegistrar
 import org.jetbrains.kotlin.fir.extensions.predicateBasedProvider
-import org.jetbrains.kotlin.fir.resolve.defaultType
 import org.jetbrains.kotlin.fir.symbols.impl.FirRegularClassSymbol
 import org.jetbrains.kotlin.name.ClassId
 
 /**
- * Implements [MetroContributionExtension] to tell Metro's `ContributedInterfaceSupertypeGenerator`
+ * Implements [FirContributionProvider] to tell Metro's `ContributedInterfaceSupertypeGenerator`
  * about contributions from our generated `FeatureServiceProvider` interfaces.
  *
  * This is necessary because Metro's predicate-based provider only discovers source declarations and
@@ -25,7 +21,7 @@ import org.jetbrains.kotlin.name.ClassId
  * `@MetroStation`), so Metro's in-compilation discovery doesn't see it.
  */
 public class MetroStationContributionExtension(private val session: FirSession) :
-    MetroContributionExtension {
+    FirContributionProvider {
 
     private val predicate = MetroStationIds.metroStationPredicate
 
@@ -40,36 +36,19 @@ public class MetroStationContributionExtension(private val session: FirSession) 
         register(predicate)
     }
 
-    override fun getContributions(
-        scopeClassId: ClassId,
-        typeResolverFactory: MetroFirTypeResolver.Factory,
-    ): List<MetroContributionExtension.Contribution> {
+    override fun getContributions(scopeClassId: ClassId): List<GraphContribution> {
         // FeatureServiceProvider is always contributed to AppScope.
         if (scopeClassId != ClassIds.appScope) return emptyList()
 
-        return annotatedClasses.mapNotNull { parentSymbol ->
+        return annotatedClasses.map { parentSymbol ->
             val contributionInterfaceClassId =
                 parentSymbol.classId.createNestedClassId(MetroStationIds.featureServiceProviderName)
 
-            val metroContributionSymbol =
-                contributionInterfaceClassId.findMetroContributionSymbol(session)
-                    ?: return@mapNotNull null
-
-            MetroContributionExtension.Contribution(
-                supertype = metroContributionSymbol.defaultType(),
-                replaces = emptyList(),
+            GraphContribution.GeneratedMarker(
+                contributingClassId = contributionInterfaceClassId,
+                scope = scopeClassId,
                 originClassId = parentSymbol.classId,
             )
-        }
-    }
-
-    public class Factory : MetroContributionExtension.Factory {
-        override fun create(
-            session: FirSession,
-            options: MetroOptions,
-            compatContext: CompatContext,
-        ): MetroContributionExtension {
-            return MetroStationContributionExtension(session)
         }
     }
 }
